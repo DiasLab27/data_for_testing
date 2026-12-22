@@ -19,8 +19,10 @@ import json
 import sys
 from pathlib import Path
 
-if SRC_PATH:
-    sys.path.insert(0, SRC_PATH)
+PROJECT_ROOT = Path("/Workspace/Users/dias-admin@diasmoh27gmail.onmicrosoft.com/Test/data_for_testing/landing_zone")
+RESOLVED_SRC_PATH = Path(SRC_PATH).expanduser() if SRC_PATH else PROJECT_ROOT / "src"
+if str(RESOLVED_SRC_PATH) not in sys.path:
+    sys.path.insert(0, str(RESOLVED_SRC_PATH))
 
 from landing_zone.config import load_config
 from landing_zone.logging_setup import configure_logging
@@ -28,9 +30,14 @@ from landing_zone.pipeline import run_from_yaml
 from landing_zone.sanitizer import sanitize_sensitive_data
 
 configure_logging("INFO")
-config = load_config(CONFIG_PATH)
+resolved_config_path = Path(CONFIG_PATH).expanduser()
+if not resolved_config_path.is_absolute() and not resolved_config_path.exists():
+    candidate = PROJECT_ROOT / "configs" / CONFIG_PATH
+    if candidate.exists():
+        resolved_config_path = candidate
+config = load_config(resolved_config_path)
 
-print("config:", CONFIG_PATH)
+print("config:", resolved_config_path)
 print("domain:", config.paths.domain)
 print("staging:", config.paths.local_staging)
 print("organized:", config.paths.local_organized)
@@ -44,13 +51,23 @@ if not config.sources:
 
 # COMMAND ----------
 
-report = run_from_yaml(CONFIG_PATH, fail_fast=True)
+from landing_zone.pipeline import run_pipeline
+
+approved_redirect = "https://static.data.gouv.fr/"
+allowed_source_urls = list(config.allowed_source_urls or [])
+if approved_redirect not in allowed_source_urls:
+    allowed_source_urls.append(approved_redirect)
+patched_config = config.model_copy(update={"allowed_source_urls": allowed_source_urls})
+
+report = run_pipeline(patched_config, fail_fast=True)
 summary = report.to_dict(include_items=False)
 print(json.dumps(summary, indent=2))
 if report.failed or report.conflicts:
     raise RuntimeError("Landing pipeline did not complete cleanly; see the summary above")
 
-display(spark.createDataFrame([item.to_dict() for item in report.items]))
+item_rows = [item.to_dict() for item in report.items]
+item_schema = "source string, destination string, status string, size_bytes long, sha256 string, duration_ms long, error string, format string, error_code string, verification string, stage string, run_id string, source_name string, dataset string, relative_path string, file_id string"
+display(spark.createDataFrame(item_rows, schema=item_schema))
 
 # COMMAND ----------
 
