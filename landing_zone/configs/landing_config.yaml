@@ -1,0 +1,69 @@
+# Landing-zone configuration.
+# The notebook reads this file only. It does not create sample files.
+#
+# Authentication uses DefaultAzureCredential: Managed Identity, service principal
+# environment variables (AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_CLIENT_SECRET), or Azure CLI.
+# Do not put secrets, SAS tokens, or account keys in this file.
+#
+# The data.gouv.fr page URL is a catalog page. The API source must use the stable
+# resource download URL below, which redirects to the current StockUniteLegale ZIP.
+
+config_version: "1.0.0"
+
+storage:
+  account_url: https://stbronzedevdias.dfs.core.windows.net
+  filesystem: landing
+  base_prefix: raw
+
+unity_catalog:
+  volume_root: /Volumes/main_dev/landing/input
+  abfss_root: abfss://landing@stbronzedevdias.dfs.core.windows.net/landing/input
+
+transfer:
+  max_workers: 8
+  chunk_size_bytes: 4194304
+  atomic_upload: true
+  on_conflict: skip
+  recursive: true
+  preserve_structure: true
+  compare_hash: true
+
+retry:
+  total: 5
+  backoff_factor: 0.8
+  retry_mode: exponential
+
+paths:
+  local_staging: /Volumes/main_dev/landing/input/_work/staging
+  local_organized: /Volumes/main_dev/landing/input/_work/organized
+  local_resume: /Volumes/main_dev/landing/input/_work/resume
+  local_quarantine: /Volumes/main_dev/landing/input/_work/quarantine
+  domain: sales
+  landing_prefix: landing/input
+  quarantine_prefix: landing/quarantine
+
+sources:
+  - name: bootcamp_datasets
+    kind: filesystem
+    path: /Volumes/main_dev/landing/input/_source/datasets
+    recursive: true
+    dataset: bootcamp
+  - name: sirene_stock_unite_legale
+    kind: api
+    url: https://www.data.gouv.fr/api/1/datasets/r/825f4199-cadd-486c-ac46-a65a8ea1a047
+    output_name: stock-stockunitelegale-csv.zip
+    timeout_seconds: 300
+    dataset: sirene
+    expected_format: zip
+
+allowed_prefixes:
+  - raw
+  - landing/input
+  - landing/quarantine
+  - sales
+
+allowed_local_roots: []
+allowed_source_roots:
+  - /Volumes/main_dev/landing/input/_source/datasets
+allowed_source_urls:
+  - https://www.data.gouv.fr/

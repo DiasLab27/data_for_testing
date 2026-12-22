@@ -1,0 +1,58 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bronze-ingestion-engine"
+version = "0.2.0"
+description = "Configuration-driven Bronze ingestion adapter for Databricks"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2.10.6,<3",
+    "PyYAML>=6.0.1,<7",
+]
+
+[project.optional-dependencies]
+landing = [
+    "azure-storage-file-datalake==12.26.1",
+    "azure-identity==1.27.1",
+    "pydantic==2.14.4",
+    "PyYAML==6.0.5",
+]
+
+[project.scripts]
+bronze-ingest = "bronze_engine.bronze_factory:main"
+landing-zone = "landing_zone.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<9",
+    "ruff>=0.8",
+    "azure-storage-file-datalake==12.26.1",
+    "azure-identity==1.27.1",
+]
+spark = [
+    "pyspark==4.1.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bronze_engine", "landing_zone/src/landing_zone"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "landing_zone/src", "."]
+addopts = "-ra --strict-markers"
+markers = ["spark: needs a local PySpark session (Java 17+)"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["legacy"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "RUF"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S108"]
+"integration/**" = ["S105", "S108", "S608"]
