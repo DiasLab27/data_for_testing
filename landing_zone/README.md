@@ -175,6 +175,8 @@ identity needs Storage Blob Data Contributor on the landing filesystem.
 1. Copy `landing_config.example.yaml` to `landing_config.yaml`.
 2. Add your own filesystem path, ADLS prefix, or API URL under `sources`.
 3. Import `notebooks/landing_zone_run.py` in Databricks and set the **Config path** widget.
+4. Leave `project_root` empty when the notebook runs from this repo folder. Otherwise set it to the
+   full path of the `landing_zone` folder. Pass it as a parameter; do not write it in the notebook.
 
 The notebook reads the YAML and runs fetch, organize, and land. It does not create sample files.
 

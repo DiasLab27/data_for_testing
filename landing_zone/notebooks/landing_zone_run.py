@@ -8,9 +8,11 @@
 # COMMAND ----------
 
 dbutils.widgets.text("config_path", "landing_config.yaml", "Config path")
+dbutils.widgets.text("project_root", "", "landing_zone folder (empty: found from this notebook)")
 dbutils.widgets.text("src_path", "", "Repo src path if the wheel is not installed")
 
 CONFIG_PATH = dbutils.widgets.get("config_path").strip() or "landing_config.yaml"
+PROJECT_ROOT_PARAM = dbutils.widgets.get("project_root").strip()
 SRC_PATH = dbutils.widgets.get("src_path").strip()
 
 # COMMAND ----------
@@ -19,7 +21,10 @@ import json
 import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path("/Workspace/Users/you@example.com/Test/data_for_testing/landing_zone")
+# Empty parameter: the notebook runs from landing_zone/notebooks, so the project is one level up.
+PROJECT_ROOT = Path(PROJECT_ROOT_PARAM).expanduser() if PROJECT_ROOT_PARAM else Path.cwd().parent
+if PROJECT_ROOT_PARAM and not PROJECT_ROOT.is_dir():
+    raise ValueError("project_root is not an existing folder; set it to the landing_zone folder or leave it empty")
 RESOLVED_SRC_PATH = Path(SRC_PATH).expanduser() if SRC_PATH else PROJECT_ROOT / "src"
 if str(RESOLVED_SRC_PATH) not in sys.path:
     sys.path.insert(0, str(RESOLVED_SRC_PATH))
