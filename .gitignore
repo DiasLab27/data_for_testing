@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Test and lint caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Databricks, Spark and notebooks
+.databricks/
+.ipynb_checkpoints/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Private settings: never commit
+.env
+.env.*
+!.env.example
+*.local.yaml
+
+# Logs, editors and system files
+*.log
+.idea/
+.vscode/
+.DS_Store
